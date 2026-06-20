@@ -1,75 +1,100 @@
-const STORAGE_KEY = "serviceDeskTickets";
+const currentUser = getCurrentUser();
 
-const seedTickets = [
+if (!currentUser) {
+  window.location.replace("login.html");
+  throw new Error("Authentication required.");
+}
+
+const STORAGE_KEY = `contractManagementContracts:${currentUser.id}`;
+
+document.title = `${currentUser.name} · Gestão de Contratos`;
+
+const seedContracts = [
   {
-    id: 1001,
-    requester: "Marina Costa",
-    email: "marina.costa@empresa.com",
-    category: "Acesso",
-    priority: "Alta",
-    status: "Aberto",
-    title: "Senha expirada no sistema de vendas",
-    description: "Ao tentar entrar no sistema de vendas, recebo a mensagem de senha expirada e não consigo redefinir pelo portal.",
-    correction: "",
-    createdAt: "2026-06-18T11:20:00.000Z",
-    updatedAt: "2026-06-18T11:20:00.000Z",
+    id: "CT-2026-001",
+    area: "Obras civis",
+    scope: "Reforma da ala administrativa com troca de piso, pintura e adequações de layout.",
+    startDate: "2026-05-10",
+    deadlineMode: "days",
+    deadlineDays: 45,
+    endDate: "2026-06-24",
+    paymentDays: 30,
+    bufferDays: 5,
+    dueDate: "2026-07-29",
+    status: "Em andamento",
+    createdAt: "2026-05-10T09:00:00.000Z",
+    updatedAt: "2026-06-10T14:30:00.000Z",
     events: [
-      "Chamado aberto por Marina Costa."
+      "Contrato cadastrado com prazo de vigência em dias.",
+      "Fim estimado calculado e vencimento definido."
     ]
   },
   {
-    id: 1002,
-    requester: "Rafael Lima",
-    email: "rafael.lima@empresa.com",
-    category: "Hardware",
-    priority: "Média",
-    status: "Em atendimento",
-    title: "Notebook reiniciando sozinho",
-    description: "O notebook reinicia durante reuniões e apresentações. Isso ocorreu quatro vezes nesta semana.",
-    correction: "Equipamento em análise para troca preventiva de memória.",
-    createdAt: "2026-06-17T14:40:00.000Z",
-    updatedAt: "2026-06-18T09:15:00.000Z",
+    id: "CT-2026-002",
+    area: "Elétrica",
+    scope: "Modernização do quadro elétrico principal e revisão de pontos críticos de alimentação.",
+    startDate: "2026-04-01",
+    deadlineMode: "date",
+    deadlineDate: "2026-06-20",
+    endDate: "2026-06-20",
+    paymentDays: 20,
+    bufferDays: 2,
+    dueDate: "2026-07-12",
+    status: "Concluído",
+    createdAt: "2026-04-01T08:00:00.000Z",
+    updatedAt: "2026-06-20T11:10:00.000Z",
     events: [
-      "Chamado aberto por Rafael Lima.",
-      "Status alterado para Em atendimento."
+      "Contrato cadastrado com data final definida.",
+      "Obra concluída e prazo de pagamento consolidado."
     ]
   }
 ];
 
-let tickets = loadTickets();
-let selectedTicketId = tickets[0]?.id ?? null;
+let contracts = loadContracts();
+let selectedContractId = contracts[0]?.id ?? null;
 
 const views = document.querySelectorAll(".view");
 const tabs = document.querySelectorAll(".tab");
-const ticketForm = document.querySelector("#ticketForm");
-const ticketList = document.querySelector("#ticketList");
-const ticketDetails = document.querySelector("#ticketDetails");
-const ticketCounter = document.querySelector("#ticketCounter");
-const historyTable = document.querySelector("#historyTable");
-const searchInput = document.querySelector("#searchInput");
-const categoryFilter = document.querySelector("#categoryFilter");
+const contractForm = document.querySelector("#contractForm");
+const contractList = document.querySelector("#contractList");
+const contractDetails = document.querySelector("#contractDetails");
+const contractCounter = document.querySelector("#contractCounter");
+const deadlineTable = document.querySelector("#deadlineTable");
+const contractSearchInput = document.querySelector("#contractSearchInput");
+const areaFilter = document.querySelector("#areaFilter");
+const statusFilter = document.querySelector("#statusFilter");
 const clearFilters = document.querySelector("#clearFilters");
-const historySearchInput = document.querySelector("#historySearchInput");
-const historyCategoryFilter = document.querySelector("#historyCategoryFilter");
-const historyStatusFilter = document.querySelector("#historyStatusFilter");
-const historyPriorityFilter = document.querySelector("#historyPriorityFilter");
-const clearHistoryFilters = document.querySelector("#clearHistoryFilters");
-const dashboardKpis = document.querySelector("#dashboardKpis");
-const dashboardCategoryChart = document.querySelector("#dashboardCategoryChart");
-const dashboardCategoryCards = document.querySelector("#dashboardCategoryCards");
+const deadlineSearchInput = document.querySelector("#deadlineSearchInput");
 const clearData = document.querySelector("#clearData");
+const dashboardKpis = document.querySelector("#dashboardKpis");
+const dashboardAreaChart = document.querySelector("#dashboardAreaChart");
+const dashboardAreaCards = document.querySelector("#dashboardAreaCards");
 const toast = document.querySelector("#toast");
 
-let historySortField = "id";
-let historySortOrder = "asc";
+const contractIdField = document.querySelector("#contractId");
+const contractAreaField = document.querySelector("#contractArea");
+const startDateField = document.querySelector("#startDate");
+const paymentDaysField = document.querySelector("#paymentDays");
+const deadlineModeField = document.querySelector("#deadlineMode");
+const deadlineDaysField = document.querySelector("#deadlineDays");
+const deadlineDateField = document.querySelector("#deadlineDate");
+const deadlineDaysGroup = document.querySelector("#deadlineDaysGroup");
+const deadlineDateGroup = document.querySelector("#deadlineDateGroup");
+const scopeField = document.querySelector("#scope");
+const previewEndDate = document.querySelector("#previewEndDate");
+const previewBuffer = document.querySelector("#previewBuffer");
+const previewDueDate = document.querySelector("#previewDueDate");
+const previewFormula = document.querySelector("#previewFormula");
+const currentUserName = document.querySelector("#currentUserName");
+const logoutButton = document.querySelector("#logoutButton");
 
-document.querySelector("#requester").addEventListener("input", () => {
-  document.querySelector("#requester").setCustomValidity("");
-});
+if (currentUserName) {
+  currentUserName.textContent = currentUser.displayName || currentUser.name || currentUser.username;
+}
 
-document.querySelector("#email").addEventListener("input", () => {
-  document.querySelector("#email").setCustomValidity("");
-});
+if (logoutButton) {
+  logoutButton.addEventListener("click", () => logoutUser("login.html"));
+}
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -81,350 +106,314 @@ tabs.forEach((tab) => {
   });
 });
 
-ticketForm.addEventListener("submit", (event) => {
+deadlineModeField.addEventListener("change", syncDeadlineModeFields);
+
+[contractIdField, contractAreaField, startDateField, paymentDaysField, deadlineModeField, deadlineDaysField, deadlineDateField, scopeField].forEach((field) => {
+  field.addEventListener("input", renderContractPreview);
+  field.addEventListener("change", renderContractPreview);
+});
+
+contractForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
-  const requesterField = document.querySelector("#requester");
-  const requesterValue = requesterField.value.trim();
-  const emailField = document.querySelector("#email");
-  const emailValue = emailField.value.trim();
-  const fullEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const contractId = contractIdField.value.trim();
+  const area = contractAreaField.value;
+  const startDate = startDateField.value;
+  const paymentDays = Number(paymentDaysField.value);
+  const deadlineMode = deadlineModeField.value;
+  const deadlineDays = Number(deadlineDaysField.value);
+  const deadlineDate = deadlineDateField.value;
+  const scope = scopeField.value.trim();
 
-  requesterField.setCustomValidity("");
-  emailField.setCustomValidity("");
-
-  if (requesterValue.length < 5) {
-    requesterField.setCustomValidity("Digite pelo menos 5 caracteres no nome do solicitante.");
-    requesterField.reportValidity();
+  if (!contractId || !area || !startDate || Number.isNaN(paymentDays) || paymentDays < 0 || !scope) {
+    showToast("Preencha os campos obrigatórios do contrato.");
     return;
   }
 
-  requesterField.setCustomValidity("");
+  const endDate = deadlineMode === "days"
+    ? calculateDateFromDays(startDate, deadlineDays)
+    : deadlineDate;
 
-  if (!fullEmailPattern.test(emailValue)) {
-    emailField.setCustomValidity("Digite um e-mail completo, como nome@empresa.com.");
-    emailField.reportValidity();
+  if (!endDate) {
+    showToast("Informe um prazo ou uma data final válida para a obra.");
     return;
   }
 
-  emailField.setCustomValidity("");
+  if (endDate < startDate) {
+    showToast("A data de fim da obra não pode ser anterior ao início.");
+    return;
+  }
 
-  const formTicket = {
-    id: nextId(),
-    requester: requesterValue,
-    email: emailValue,
-    category: document.querySelector("#category").value,
-    priority: document.querySelector("#priority").value,
-    status: "Aberto",
-    title: document.querySelector("#title").value.trim(),
-    description: document.querySelector("#description").value.trim(),
-    correction: "",
-    createdAt: new Date().toISOString(),
+  const bufferDays = calculateBufferDays(paymentDays);
+  const dueDate = addDays(endDate, paymentDays + bufferDays);
+
+  const existingIndex = contracts.findIndex((contract) => contract.id.toLowerCase() === contractId.toLowerCase());
+  const contract = {
+    id: contractId,
+    ownerId: currentUser.id,
+    area,
+    scope,
+    startDate,
+    deadlineMode,
+    deadlineDays: deadlineMode === "days" ? deadlineDays : null,
+    deadlineDate: deadlineMode === "date" ? deadlineDate : null,
+    endDate,
+    paymentDays,
+    bufferDays,
+    dueDate,
+    status: inferStatus(endDate, dueDate),
+    createdAt: existingIndex >= 0 ? contracts[existingIndex].createdAt : new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    events: [
-      `Chamado aberto por ${requesterValue}.`
-    ]
+    events: existingIndex >= 0
+      ? contracts[existingIndex].events.concat(`Contrato atualizado em ${formatDateTime(new Date().toISOString())}.`)
+      : [
+          `Contrato cadastrado com ID ${contractId}.`,
+          `Vencimento calculado para ${formatDate(dueDate)}.`
+        ]
   };
 
-  tickets.unshift(formTicket);
-  selectedTicketId = formTicket.id;
-  saveTickets();
-  ticketForm.reset();
-  showToast(`Chamado #${formTicket.id} aberto com sucesso.`);
+  if (existingIndex >= 0) {
+    contracts[existingIndex] = contract;
+  } else {
+    contracts.unshift(contract);
+  }
+
+  selectedContractId = contract.id;
+  saveContracts();
+  contractForm.reset();
+  contractAreaField.value = "";
+  deadlineModeField.value = "days";
+  syncDeadlineModeFields();
+  renderContractPreview();
+  showToast(`Contrato ${contract.id} salvo com sucesso.`);
   render();
 });
 
-searchInput.addEventListener("input", renderTicketList);
-categoryFilter.addEventListener("change", renderTicketList);
-clearFilters.addEventListener("click", resetAnalystFilters);
-historySearchInput.addEventListener("input", renderHistory);
-historyCategoryFilter.addEventListener("change", renderHistory);
-historyStatusFilter.addEventListener("change", renderHistory);
-historyPriorityFilter.addEventListener("change", renderHistory);
-clearHistoryFilters.addEventListener("click", resetHistoryFilters);
-
-document.querySelectorAll(".sort-header").forEach((button) => {
-  button.addEventListener("click", () => handleHistorySort(button.dataset.sortField));
+contractForm.addEventListener("reset", () => {
+  window.setTimeout(() => {
+    deadlineModeField.value = "days";
+    syncDeadlineModeFields();
+    renderContractPreview();
+  }, 0);
 });
 
+contractSearchInput.addEventListener("input", renderContractList);
+areaFilter.addEventListener("change", renderContractList);
+statusFilter.addEventListener("change", renderContractList);
+clearFilters.addEventListener("click", () => {
+  contractSearchInput.value = "";
+  areaFilter.value = "";
+  statusFilter.value = "";
+  renderContractList();
+});
+
+deadlineSearchInput.addEventListener("input", renderDeadlinesTable);
 clearData.addEventListener("click", () => {
-  tickets = [];
-  selectedTicketId = null;
-  saveTickets();
+  contracts = [];
+  selectedContractId = null;
+  saveContracts();
   showToast("Base local limpa.");
   render();
 });
 
-function loadTickets() {
+syncDeadlineModeFields();
+renderContractPreview();
+
+function loadContracts() {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (!stored) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seedTickets));
-    return [...seedTickets];
+    const initialContracts = seedContracts.map((contract) => ({
+      ...contract,
+      ownerId: currentUser.id
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(initialContracts));
+    return initialContracts;
   }
 
   try {
-    return JSON.parse(stored);
+    const parsed = JSON.parse(stored);
+    return Array.isArray(parsed) ? parsed : [...seedContracts];
   } catch {
-    return [...seedTickets];
+    return [...seedContracts];
   }
 }
 
-function saveTickets() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-}
-
-function nextId() {
-  const currentMaxId = tickets.length
-    ? Math.max(...tickets.map((ticket) => ticket.id))
-    : 1000;
-
-  return currentMaxId + 1;
+function saveContracts() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
 }
 
 function render() {
-  renderTicketList();
-  renderTicketDetails();
-  renderHistory();
+  renderContractList();
+  renderContractDetails();
+  renderDeadlinesTable();
   renderDashboard();
 }
 
-function renderTicketList() {
-  const term = searchInput.value.trim().toLowerCase();
-  const selectedCategory = categoryFilter.value;
-  const filteredTickets = tickets.filter((ticket) => {
-    const matchesTerm = matchesSearchTerm(ticket, term);
-    const matchesCategory = !selectedCategory || ticket.category === selectedCategory;
-    const isOpenTicket = ticket.status !== "Resolvido";
+function renderContractPreview() {
+  const startDate = startDateField.value;
+  const paymentDays = Number(paymentDaysField.value);
+  const deadlineMode = deadlineModeField.value;
+  const deadlineDays = Number(deadlineDaysField.value);
+  const deadlineDate = deadlineDateField.value;
 
-    return matchesTerm && matchesCategory && isOpenTicket;
-  });
+  let endDate = "";
+  let bufferDays = 0;
+  let dueDate = "";
 
-  if (!filteredTickets.some((ticket) => ticket.id === selectedTicketId)) {
-    selectedTicketId = filteredTickets[0]?.id ?? null;
+  if (startDate && !Number.isNaN(paymentDays)) {
+    if (deadlineMode === "days" && !Number.isNaN(deadlineDays) && deadlineDays > 0) {
+      endDate = calculateDateFromDays(startDate, deadlineDays);
+    }
+
+    if (deadlineMode === "date" && deadlineDate) {
+      endDate = deadlineDate;
+    }
+
+    if (endDate) {
+      bufferDays = calculateBufferDays(paymentDays);
+      dueDate = addDays(endDate, paymentDays + bufferDays);
+    }
   }
 
-  ticketCounter.textContent = `${filteredTickets.length} chamado${filteredTickets.length === 1 ? "" : "s"}`;
+  previewEndDate.textContent = endDate ? formatDate(endDate) : "Aguardando dados";
+  previewBuffer.textContent = endDate ? `${bufferDays} dias` : "-";
+  previewDueDate.textContent = dueDate ? formatDate(dueDate) : "Aguardando dados";
+  previewFormula.textContent = endDate ? `Fim da obra + ${paymentDays || 0} dias + ${bufferDays} dias` : "Fim da obra + pagamento + 10%";
+}
 
-  if (filteredTickets.length === 0) {
-    ticketList.innerHTML = '<div class="empty-state"><p>Nenhum chamado encontrado.</p></div>';
+function syncDeadlineModeFields() {
+  const isDaysMode = deadlineModeField.value !== "date";
+  deadlineDaysGroup.classList.toggle("is-hidden", !isDaysMode);
+  deadlineDateGroup.classList.toggle("is-hidden", isDaysMode);
+  deadlineDaysField.required = isDaysMode;
+  deadlineDateField.required = !isDaysMode;
+}
+
+function renderContractList() {
+  const term = contractSearchInput.value.trim().toLowerCase();
+  const selectedArea = areaFilter.value;
+  const selectedStatus = statusFilter.value;
+
+  const filteredContracts = contracts.filter((contract) => contract.ownerId === currentUser.id).filter((contract) => {
+    return (
+      matchesSearchTerm(contract, term) &&
+      (!selectedArea || contract.area === selectedArea) &&
+      (!selectedStatus || contract.status === selectedStatus)
+    );
+  });
+
+  if (!filteredContracts.some((contract) => contract.id === selectedContractId)) {
+    selectedContractId = filteredContracts[0]?.id ?? null;
+  }
+
+  contractCounter.textContent = `${filteredContracts.length} contrato${filteredContracts.length === 1 ? "" : "s"}`;
+
+  if (filteredContracts.length === 0) {
+    contractList.innerHTML = '<div class="empty-state"><p>Nenhum contrato encontrado.</p></div>';
     return;
   }
 
-  ticketList.innerHTML = filteredTickets.map((ticket) => `
-    <button class="ticket-card ${ticket.id === selectedTicketId ? "is-selected" : ""}" data-ticket-id="${ticket.id}">
-      <span class="ticket-title">#${ticket.id} - ${escapeHtml(ticket.title)}</span>
-      <span class="ticket-meta">${escapeHtml(ticket.requester)} • ${formatDate(ticket.updatedAt)}</span>
+  contractList.innerHTML = filteredContracts.map((contract) => `
+    <button class="contract-card ${contract.id === selectedContractId ? "is-selected" : ""}" data-contract-id="${escapeHtml(contract.id)}">
+      <span class="contract-title">${escapeHtml(contract.id)} · ${escapeHtml(contract.area)}</span>
+      <span class="contract-meta">Vence em ${formatDate(contract.dueDate)} · ${escapeHtml(contract.status)}</span>
       <span class="badge-row">
-        ${renderBadge(ticket.status, statusClass(ticket.status), statusIcon(ticket.status))}
-        ${renderBadge(ticket.priority, priorityClass(ticket.priority), priorityIcon(ticket.priority))}
+        ${renderBadge(`Fim: ${formatDate(contract.endDate)}`, "badge-neutral")}
+        ${renderBadge(`Buffer ${contract.bufferDays}d`, "badge-neutral")}
       </span>
     </button>
   `).join("");
 
-  document.querySelectorAll(".ticket-card").forEach((card) => {
+  document.querySelectorAll(".contract-card").forEach((card) => {
     card.addEventListener("click", () => {
-      selectedTicketId = Number(card.dataset.ticketId);
-      renderTicketList();
-      renderTicketDetails();
+      selectedContractId = card.dataset.contractId;
+      renderContractList();
+      renderContractDetails();
     });
   });
 }
 
-function resetAnalystFilters() {
-  searchInput.value = "";
-  categoryFilter.value = "";
-  renderTicketList();
-}
+function renderContractDetails() {
+  const contract = contracts.find((item) => item.id === selectedContractId);
 
-function resetHistoryFilters() {
-  historySearchInput.value = "";
-  historyCategoryFilter.value = "";
-  historyStatusFilter.value = "";
-  historyPriorityFilter.value = "";
-  historySortField = "id";
-  historySortOrder = "asc";
-  updateHistorySortHeaders();
-  renderHistory();
-}
-
-function handleHistorySort(sortField) {
-  if (historySortField === sortField) {
-    historySortOrder = historySortOrder === "asc" ? "desc" : "asc";
-  } else {
-    historySortField = sortField;
-    historySortOrder = sortField === "id" ? "asc" : "asc";
-  }
-
-  updateHistorySortHeaders();
-  renderHistory();
-}
-
-function renderTicketDetails() {
-  const ticket = tickets.find((item) => item.id === selectedTicketId);
-
-  if (!ticket) {
-    ticketDetails.innerHTML = `
+  if (!contract) {
+    contractDetails.innerHTML = `
       <div class="empty-state">
-        <h3>Selecione um chamado</h3>
-        <p>Ao escolher um item da fila, os campos de status, prioridade e correção aparecem aqui.</p>
+        <h3>Selecione um contrato</h3>
+        <p>Ao escolher um contrato, você vê os dados completos, o status atual e o histórico de alterações.</p>
       </div>
     `;
     return;
   }
 
-  ticketDetails.innerHTML = `
+  contractDetails.innerHTML = `
     <div class="details-header">
       <div>
-        <p class="eyebrow">Chamado #${ticket.id}</p>
-        <h3>${escapeHtml(ticket.title)}</h3>
-        <p class="ticket-meta">Aberto por ${escapeHtml(ticket.requester)} em ${formatDate(ticket.createdAt)}</p>
+        <p class="eyebrow">Contrato ${escapeHtml(contract.id)}</p>
+        <h3>${escapeHtml(contract.area)}</h3>
+        <p class="ticket-meta">Início da obra: ${formatDate(contract.startDate)} · Atualizado em ${formatDateTime(contract.updatedAt)}</p>
       </div>
-      ${renderBadge(ticket.status, statusClass(ticket.status), statusIcon(ticket.status))}
+      ${renderBadge(contract.status, statusClass(contract.status), statusIcon(contract.status))}
     </div>
 
     <div class="details-grid">
-      <label>
-        Status
-        <select id="detailStatus">
-          <option ${ticket.status === "Aberto" ? "selected" : ""}>Aberto</option>
-          <option ${ticket.status === "Em atendimento" ? "selected" : ""}>Em atendimento</option>
-          <option ${ticket.status === "Aguardando usuário" ? "selected" : ""}>Aguardando usuário</option>
-          <option ${ticket.status === "Resolvido" ? "selected" : ""}>Resolvido</option>
-        </select>
-      </label>
-      <label>
-        Prioridade
-        <select id="detailPriority">
-          <option ${ticket.priority === "Baixa" ? "selected" : ""}>Baixa</option>
-          <option ${ticket.priority === "Média" ? "selected" : ""}>Média</option>
-          <option ${ticket.priority === "Alta" ? "selected" : ""}>Alta</option>
-          <option ${ticket.priority === "Crítica" ? "selected" : ""}>Crítica</option>
-        </select>
-      </label>
+      <div class="detail-card">
+        <strong>Fim da obra</strong>
+        <p>${formatDate(contract.endDate)}</p>
+      </div>
+      <div class="detail-card">
+        <strong>Prazo de pagamento</strong>
+        <p>${contract.paymentDays} dias</p>
+      </div>
+      <div class="detail-card">
+        <strong>Buffer de 10%</strong>
+        <p>${contract.bufferDays} dias</p>
+      </div>
+      <div class="detail-card">
+        <strong>Vencimento</strong>
+        <p>${formatDate(contract.dueDate)}</p>
+      </div>
     </div>
-
-    <label>
-      Descrever correção
-      <textarea id="detailCorrection" rows="5" placeholder="Informe a solução aplicada ou próxima ação.">${escapeHtml(ticket.correction)}</textarea>
-    </label>
 
     <div class="description-box">
-      <strong>Descrição do usuário</strong>
-      <p>${escapeHtml(ticket.description)}</p>
-      <p class="ticket-meta">${escapeHtml(ticket.category)} • ${escapeHtml(ticket.email)}</p>
-    </div>
-
-    <div class="form-actions">
-      <button class="primary" id="saveTicket">Salvar alterações</button>
+      <strong>Escopo</strong>
+      <p>${escapeHtml(contract.scope)}</p>
     </div>
 
     <div class="history-box">
-      <strong>Histórico deste chamado</strong>
+      <strong>Histórico do contrato</strong>
       <ul>
-        ${ticket.events.map((event) => `<li class="history-line">${escapeHtml(event)}</li>`).join("")}
+        ${contract.events.map((event) => `<li class="history-line">${escapeHtml(event)}</li>`).join("")}
       </ul>
     </div>
   `;
-
-  document.querySelector("#saveTicket").addEventListener("click", () => updateSelectedTicket(ticket.id));
 }
 
-function updateSelectedTicket(ticketId) {
-  const ticket = tickets.find((item) => item.id === ticketId);
-  if (!ticket) return;
+function renderDeadlinesTable() {
+  const term = deadlineSearchInput.value.trim().toLowerCase();
 
-  const newStatus = document.querySelector("#detailStatus").value;
-  const newPriority = document.querySelector("#detailPriority").value;
-  const newCorrection = document.querySelector("#detailCorrection").value.trim();
-  const eventList = [];
+  const filteredContracts = contracts.filter((contract) => contract.ownerId === currentUser.id).filter((contract) => matchesSearchTerm(contract, term));
 
-  if (ticket.status !== newStatus) {
-    eventList.push(`Status alterado de ${ticket.status} para ${newStatus}.`);
-  }
-
-  if (ticket.priority !== newPriority) {
-    eventList.push(`Prioridade alterada de ${ticket.priority} para ${newPriority}.`);
-  }
-
-  if (ticket.correction !== newCorrection && newCorrection) {
-    eventList.push(`Correção registrada: ${newCorrection}`);
-  }
-
-  ticket.status = newStatus;
-  ticket.priority = newPriority;
-  ticket.correction = newCorrection;
-  ticket.updatedAt = new Date().toISOString();
-  ticket.events = ticket.events.concat(eventList);
-
-  saveTickets();
-  showToast(`Chamado #${ticket.id} atualizado.`);
-  render();
-}
-
-function renderHistory() {
-  updateHistorySortHeaders();
-
-  const term = historySearchInput.value.trim().toLowerCase();
-  const selectedCategory = historyCategoryFilter.value;
-  const selectedStatus = historyStatusFilter.value;
-  const selectedPriority = historyPriorityFilter.value;
-  const filteredTickets = tickets.filter((ticket) => {
-    return (
-      matchesSearchTerm(ticket, term) &&
-      (!selectedCategory || ticket.category === selectedCategory) &&
-      (!selectedStatus || ticket.status === selectedStatus) &&
-      (!selectedPriority || ticket.priority === selectedPriority)
-    );
-  }).sort((firstTicket, secondTicket) => compareTickets(firstTicket, secondTicket, historySortField, historySortOrder));
-
-  historyTable.innerHTML = filteredTickets.map((ticket) => `
+  deadlineTable.innerHTML = filteredContracts.map((contract) => `
     <tr>
-      <td>#${ticket.id}</td>
-      <td>${escapeHtml(ticket.title)}</td>
-      <td>${escapeHtml(ticket.requester)}</td>
-      <td>${renderBadge(ticket.status, statusClass(ticket.status), statusIcon(ticket.status))}</td>
-      <td>${renderBadge(ticket.priority, priorityClass(ticket.priority), priorityIcon(ticket.priority))}</td>
-      <td>${formatDate(ticket.updatedAt)}</td>
-      <td>${renderReopenAction(ticket)}</td>
+      <td>${escapeHtml(contract.id)}</td>
+      <td>${escapeHtml(contract.area)}</td>
+      <td>${formatDate(contract.endDate)}</td>
+      <td>${contract.paymentDays} dias</td>
+      <td>${contract.bufferDays} dias</td>
+      <td><strong>${formatDate(contract.dueDate)}</strong></td>
+      <td>${renderBadge(contract.status, statusClass(contract.status), statusIcon(contract.status))}</td>
+      <td><button class="table-action focus-contract" type="button" data-contract-id="${escapeHtml(contract.id)}">Abrir</button></td>
     </tr>
   `).join("");
 
-  document.querySelectorAll(".reopen-ticket").forEach((button) => {
-    button.addEventListener("click", () => reopenTicket(Number(button.dataset.ticketId)));
+  document.querySelectorAll(".focus-contract").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedContractId = button.dataset.contractId;
+      switchToContractsTab();
+      render();
+    });
   });
-}
-
-function updateHistorySortHeaders() {
-  document.querySelectorAll(".sort-header").forEach((button) => {
-    const isActive = button.dataset.sortField === historySortField;
-    button.classList.toggle("is-active", isActive);
-    button.setAttribute("aria-sort", isActive ? (historySortOrder === "asc" ? "ascending" : "descending") : "none");
-    button.textContent = `${sortHeaderLabel(button.dataset.sortField)}${isActive ? historySortOrder === "asc" ? " ▲" : " ▼" : ""}`;
-  });
-}
-
-function sortHeaderLabel(sortField) {
-  const labels = {
-    id: "ID",
-    title: "Título",
-    requester: "Solicitante",
-    updatedAt: "Atualizado em"
-  };
-
-  return labels[sortField] ?? sortField;
-}
-
-function compareTickets(firstTicket, secondTicket, sortField, sortOrder) {
-  const direction = sortOrder === "desc" ? -1 : 1;
-
-  if (sortField === "id") {
-    return direction * (firstTicket.id - secondTicket.id);
-  }
-
-  const firstValue = String(firstTicket[sortField] ?? "").toLowerCase();
-  const secondValue = String(secondTicket[sortField] ?? "").toLowerCase();
-
-  return direction * firstValue.localeCompare(secondValue, "pt-BR", { sensitivity: "base" });
 }
 
 function renderDashboard() {
@@ -432,24 +421,24 @@ function renderDashboard() {
 
   dashboardKpis.innerHTML = [
     {
-      label: "Total de chamados",
-      value: dashboardData.totalTickets,
-      hint: `${dashboardData.openTickets} em aberto`
+      label: "Total de contratos",
+      value: dashboardData.totalContracts,
+      hint: `${dashboardData.activeContracts} ativos`
     },
     {
-      label: "Taxa de resolução",
-      value: `${dashboardData.resolutionRate}%`,
-      hint: `${dashboardData.resolvedTickets} chamados resolvidos`
+      label: "Concluídos",
+      value: dashboardData.completedContracts,
+      hint: `${dashboardData.onTimeContracts} no prazo`
     },
     {
-      label: "Tempo médio",
-      value: `${dashboardData.averageAgeHours}h`,
-      hint: "Tempo médio desde a abertura"
+      label: "Vencimentos próximos",
+      value: dashboardData.nearDueContracts,
+      hint: "Até 15 dias"
     },
     {
-      label: "Performance geral",
-      value: `${dashboardData.overallScore}%`,
-      hint: "Média ponderada por categoria"
+      label: "Atrasados",
+      value: dashboardData.overdueContracts,
+      hint: "Aguardando regularização"
     }
   ].map((item) => `
     <article class="kpi-card">
@@ -459,146 +448,159 @@ function renderDashboard() {
     </article>
   `).join("");
 
-  dashboardCategoryChart.innerHTML = dashboardData.categories.map((category) => `
+  dashboardAreaChart.innerHTML = dashboardData.areas.map((area) => `
     <article class="category-bar-card">
       <div class="category-bar-head">
         <div>
-          <strong>${escapeHtml(category.name)}</strong>
-          <p>${category.total} chamados · ${category.resolved} resolvidos</p>
+          <strong>${escapeHtml(area.name)}</strong>
+          <p>${area.total} contratos · ${area.completed} concluídos</p>
         </div>
-        <span class="category-score ${scoreClass(category.score)}">${category.score}%</span>
+        <span class="category-score ${scoreClass(area.score)}">${area.score}%</span>
       </div>
       <div class="bar-track" aria-hidden="true">
-        <div class="bar-fill" style="width: ${category.score}%"></div>
+        <div class="bar-fill" style="width: ${area.score}%"></div>
       </div>
       <div class="category-bar-foot">
-        <span>${category.backlog} em fila</span>
-        <span>${category.avgAgeHours}h médio</span>
+        <span>${area.overdue} atrasados</span>
+        <span>${area.nearDue} próximos de vencer</span>
       </div>
     </article>
   `).join("");
 
-  dashboardCategoryCards.innerHTML = dashboardData.categories.map((category) => `
+  dashboardAreaCards.innerHTML = dashboardData.areas.map((area) => `
     <article class="team-card">
       <div class="team-card-head">
         <div>
-          <p class="eyebrow">${escapeHtml(category.name)}</p>
-          <h4>${escapeHtml(category.owner)}</h4>
+          <p class="eyebrow">${escapeHtml(area.name)}</p>
+          <h4>${escapeHtml(area.owner)}</h4>
         </div>
-        <span class="team-score ${scoreClass(category.score)}">${category.score}%</span>
+        <span class="team-score ${scoreClass(area.score)}">${area.score}%</span>
       </div>
-      <p class="team-summary">${category.total} chamados no período, com ${category.resolved} resolvidos e ${category.backlog} ainda em atendimento.</p>
+      <p class="team-summary">${area.total} contratos cadastrados, ${area.completed} concluídos e ${area.overdue} atrasados.</p>
       <ul class="team-metrics">
-        <li><strong>${category.resolutionRate}%</strong><span>resolução</span></li>
-        <li><strong>${category.avgAgeHours}h</strong><span>tempo médio</span></li>
-        <li><strong>${category.openTickets}</strong><span>abertos</span></li>
+        <li><strong>${area.avgPaymentDays}d</strong><span>pagamento médio</span></li>
+        <li><strong>${formatSignedDays(area.avgDaysToDue)}</strong><span>até o vencimento</span></li>
+        <li><strong>${area.nearDue}</strong><span>vencimento próximo</span></li>
       </ul>
     </article>
   `).join("");
 }
 
 function buildDashboardData() {
-  const categories = ["Hardware", "Software", "Rede", "Acesso", "Outro"];
+  const areas = ["Obras civis", "Elétrica", "Hidráulica", "Infraestrutura", "Manutenção", "TI", "Outros"];
   const owners = {
-    Hardware: "Equipe de Infraestrutura",
-    Software: "Equipe de Sistemas",
-    Rede: "Equipe de Conectividade",
-    Acesso: "Equipe de Identidade",
-    Outro: "Equipe de Triagem"
+    "Obras civis": "Equipe de Obras",
+    "Elétrica": "Equipe Elétrica",
+    "Hidráulica": "Equipe Hidráulica",
+    "Infraestrutura": "Equipe de Infraestrutura",
+    "Manutenção": "Equipe de Manutenção",
+    "TI": "Equipe de Tecnologia",
+    "Outros": "Triagem Geral"
   };
 
-  const categoryStats = categories.map((name) => {
-    const groupTickets = tickets.filter((ticket) => ticket.category === name);
-    const resolvedTickets = groupTickets.filter((ticket) => ticket.status === "Resolvido");
-    const openTickets = groupTickets.filter((ticket) => ticket.status !== "Resolvido");
-    const avgAgeHours = groupTickets.length
-      ? Math.round(groupTickets.reduce((sum, ticket) => sum + hoursBetween(ticket.createdAt, ticket.updatedAt), 0) / groupTickets.length)
+  const today = new Date();
+  const userContracts = contracts.filter((contract) => contract.ownerId === currentUser.id);
+
+  const areaStats = areas.map((name) => {
+    const groupContracts = userContracts.filter((contract) => contract.area === name);
+    const completed = groupContracts.filter((contract) => contract.status === "Concluído");
+    const overdue = groupContracts.filter((contract) => isOverdue(contract.dueDate, today));
+    const nearDue = groupContracts.filter((contract) => daysBetween(today, contract.dueDate) <= 15 && daysBetween(today, contract.dueDate) >= 0);
+    const avgPaymentDays = groupContracts.length
+      ? Math.round(groupContracts.reduce((sum, contract) => sum + contract.paymentDays, 0) / groupContracts.length)
       : 0;
-    const resolutionRate = groupTickets.length ? Math.round((resolvedTickets.length / groupTickets.length) * 100) : 0;
-    const backlogPenalty = Math.min(openTickets.length * 7, 35);
-    const agePenalty = Math.min(avgAgeHours, 35);
-    const score = Math.max(0, Math.min(100, Math.round(resolutionRate * 0.7 + (100 - backlogPenalty - agePenalty) * 0.3)));
+    const avgDaysToDue = groupContracts.length
+      ? Math.round(groupContracts.reduce((sum, contract) => sum + daysBetween(today, contract.dueDate), 0) / groupContracts.length)
+      : 0;
+    const completionRate = groupContracts.length ? Math.round((completed.length / groupContracts.length) * 100) : 0;
+    const riskPenalty = Math.min(overdue.length * 20 + nearDue.length * 10, 60);
+    const score = Math.max(0, Math.min(100, completionRate + (40 - riskPenalty)));
 
     return {
       name,
       owner: owners[name],
-      total: groupTickets.length,
-      resolved: resolvedTickets.length,
-      openTickets: openTickets.length,
-      backlog: openTickets.length,
-      avgAgeHours,
-      resolutionRate,
+      total: groupContracts.length,
+      completed: completed.length,
+      overdue: overdue.length,
+      nearDue: nearDue.length,
+      avgPaymentDays,
+      avgDaysToDue,
       score
     };
   });
 
-  const totalTickets = tickets.length;
-  const resolvedTickets = tickets.filter((ticket) => ticket.status === "Resolvido").length;
-  const openTickets = totalTickets - resolvedTickets;
-  const averageAgeHours = totalTickets
-    ? Math.round(tickets.reduce((sum, ticket) => sum + hoursBetween(ticket.createdAt, ticket.updatedAt), 0) / totalTickets)
-    : 0;
-  const resolutionRate = totalTickets ? Math.round((resolvedTickets / totalTickets) * 100) : 0;
-  const overallScore = categoryStats.length
-    ? Math.round(categoryStats.reduce((sum, category) => sum + category.score, 0) / categoryStats.length)
-    : 0;
+  const totalContracts = userContracts.length;
+  const completedContracts = userContracts.filter((contract) => contract.status === "Concluído").length;
+  const activeContracts = totalContracts - completedContracts;
+  const overdueContracts = userContracts.filter((contract) => isOverdue(contract.dueDate, today)).length;
+  const nearDueContracts = userContracts.filter((contract) => {
+    const remainingDays = daysBetween(today, contract.dueDate);
+    return remainingDays >= 0 && remainingDays <= 15;
+  }).length;
+  const onTimeContracts = userContracts.filter((contract) => !isOverdue(contract.dueDate, today)).length;
 
   return {
-    totalTickets,
-    resolvedTickets,
-    openTickets,
-    averageAgeHours,
-    resolutionRate,
-    overallScore,
-    categories: categoryStats
+    totalContracts,
+    completedContracts,
+    activeContracts,
+    overdueContracts,
+    nearDueContracts,
+    onTimeContracts,
+    areas: areaStats
   };
 }
 
-function hoursBetween(start, end) {
-  return Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 36e5));
+function calculateBufferDays(paymentDays) {
+  return Math.max(1, Math.ceil(paymentDays * 0.1));
 }
 
-function scoreClass(score) {
-  if (score >= 80) {
-    return "score-good";
+function calculateDateFromDays(startDate, workDays) {
+  if (!startDate || Number.isNaN(workDays) || workDays <= 0) {
+    return "";
   }
 
-  if (score >= 60) {
-    return "score-warning";
-  }
-
-  return "score-bad";
+  return addDays(startDate, workDays);
 }
 
-function matchesSearchTerm(ticket, term) {
+function addDays(dateValue, days) {
+  const date = new Date(`${dateValue}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function daysBetween(start, end) {
+  const startDate = new Date(`${typeof start === "string" ? start : start.toISOString().slice(0, 10)}T00:00:00`);
+  const endDate = new Date(`${typeof end === "string" ? end : end.toISOString().slice(0, 10)}T00:00:00`);
+  return Math.round((endDate.getTime() - startDate.getTime()) / 86400000);
+}
+
+function isOverdue(dueDate, referenceDate = new Date()) {
+  return daysBetween(referenceDate, dueDate) < 0;
+}
+
+function inferStatus(endDate, dueDate) {
+  const today = new Date();
+
+  if (isOverdue(dueDate, today)) {
+    return "Em atraso";
+  }
+
+  if (isOverdue(endDate, today)) {
+    return "Concluído";
+  }
+
+  return "Em andamento";
+}
+
+function matchesSearchTerm(contract, term) {
+  if (!term) return true;
+
   return (
-    String(ticket.id).includes(term) ||
-    ticket.title.toLowerCase().includes(term) ||
-    ticket.requester.toLowerCase().includes(term) ||
-    ticket.email.toLowerCase().includes(term)
+    contract.id.toLowerCase().includes(term) ||
+    contract.area.toLowerCase().includes(term) ||
+    contract.scope.toLowerCase().includes(term) ||
+    contract.status.toLowerCase().includes(term)
   );
-}
-
-function renderReopenAction(ticket) {
-  if (ticket.status !== "Resolvido") {
-    return '<span class="muted-action">-</span>';
-  }
-
-  return `<button class="table-action reopen-ticket" type="button" data-ticket-id="${ticket.id}">Reabrir</button>`;
-}
-
-function reopenTicket(ticketId) {
-  const ticket = tickets.find((item) => item.id === ticketId);
-  if (!ticket || ticket.status !== "Resolvido") return;
-
-  ticket.status = "Aberto";
-  ticket.updatedAt = new Date().toISOString();
-  ticket.events = ticket.events.concat("Chamado reaberto a partir do histórico.");
-  selectedTicketId = ticket.id;
-
-  saveTickets();
-  showToast(`Chamado #${ticket.id} reaberto.`);
-  render();
 }
 
 function renderBadge(label, className, iconName) {
@@ -612,37 +614,20 @@ function renderBadge(label, className, iconName) {
 
 function statusIcon(status) {
   const icons = {
-    "Aberto": "plus",
-    "Em atendimento": "clock",
-    "Aguardando usuário": "pause",
-    "Resolvido": "check"
+    "Em andamento": "clock",
+    "Concluído": "check",
+    "Em atraso": "alert"
   };
 
   return icons[status] ?? "circle";
 }
 
-function priorityIcon(priority) {
-  const icons = {
-    "Baixa": "arrow-down",
-    "Média": "minus",
-    "Alta": "arrow-up",
-    "Crítica": "alert"
-  };
-
-  return icons[priority] ?? "circle";
-}
-
 function iconSvg(name) {
   const icons = {
-    "alert": '<path d="M12 4 3.5 19h17L12 4Z"></path><path d="M12 9v4"></path><path d="M12 16h.01"></path>',
-    "arrow-down": '<path d="M12 5v14"></path><path d="m6 13 6 6 6-6"></path>',
-    "arrow-up": '<path d="M12 19V5"></path><path d="m6 11 6-6 6 6"></path>',
-    "check": '<path d="M20 6 9 17l-5-5"></path>',
-    "circle": '<circle cx="12" cy="12" r="7"></circle>',
-    "clock": '<circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path>',
-    "minus": '<path d="M5 12h14"></path>',
-    "pause": '<path d="M8 5v14"></path><path d="M16 5v14"></path>',
-    "plus": '<path d="M12 5v14"></path><path d="M5 12h14"></path>'
+    alert: '<path d="M12 4 3.5 19h17L12 4Z"></path><path d="M12 9v4"></path><path d="M12 16h.01"></path>',
+    check: '<path d="M20 6 9 17l-5-5"></path>',
+    circle: '<circle cx="12" cy="12" r="7"></circle>',
+    clock: '<circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path>'
   };
 
   return `<svg class="badge-icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name] ?? icons.circle}</svg>`;
@@ -652,15 +637,29 @@ function statusClass(status) {
   return `status-${status.toLowerCase().replaceAll(" ", "-")}`;
 }
 
-function priorityClass(priority) {
-  return `priority-${priority.toLowerCase()}`;
+function scoreClass(score) {
+  if (score >= 80) return "score-good";
+  if (score >= 60) return "score-warning";
+  return "score-bad";
 }
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short"
+  }).format(new Date(`${value}T00:00:00`));
+}
+
+function formatDateTime(value) {
+  return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short"
   }).format(new Date(value));
+}
+
+function formatSignedDays(value) {
+  if (value > 0) return `${value}d`;
+  if (value < 0) return `${Math.abs(value)}d atras`;
+  return "0d";
 }
 
 function escapeHtml(value) {
@@ -675,7 +674,15 @@ function escapeHtml(value) {
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("is-visible");
-  setTimeout(() => toast.classList.remove("is-visible"), 2600);
+  window.clearTimeout(showToast.hideTimer);
+  showToast.hideTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2600);
+}
+
+function switchToContractsTab() {
+  tabs.forEach((item) => item.classList.remove("is-active"));
+  views.forEach((view) => view.classList.remove("is-active"));
+  document.querySelector('[data-view="contractsView"]').classList.add("is-active");
+  document.querySelector("#contractsView").classList.add("is-active");
 }
 
 render();

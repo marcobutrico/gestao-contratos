@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login · Gestão de Contratos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-hero">
+      <div>
+        <p class="eyebrow">Acesso restrito</p>
+        <h1>Gestão de Contratos por usuário</h1>
+        <p>Cada conta enxerga somente seus próprios contratos, vencimentos e indicadores. Os dados ficam separados neste navegador por usuário.</p>
+      </div>
+
+      <div class="auth-points">
+        <div class="auth-point">
+          <strong>Cadastro rápido</strong>
+          <span>Crie um usuário em segundos sem precisar de servidor.</span>
+        </div>
+        <div class="auth-point">
+          <strong>Base isolada</strong>
+          <span>Os contratos ficam vinculados ao usuário autenticado.</span>
+        </div>
+        <div class="auth-point">
+          <strong>Fluxo direto</strong>
+          <span>Entre na plataforma e siga para a página inicial com as abas de gestão.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="authTitle">
+      <p class="eyebrow">Portal</p>
+      <h2 id="authTitle">Entrar ou criar conta</h2>
+
+      <div class="auth-tabs" role="tablist" aria-label="Autenticação">
+        <button class="auth-tab is-active" type="button" data-auth-view="login">Login</button>
+        <button class="auth-tab" type="button" data-auth-view="register">Criar usuário</button>
+      </div>
+
+      <form id="loginForm" class="auth-form is-active">
+        <label>
+          Nome de usuário
+          <input id="loginUsername" type="text" autocomplete="username" placeholder="ex.: ana.souza" required>
+        </label>
+        <label>
+          Senha
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+        </label>
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+
+      <form id="registerForm" class="auth-form">
+        <label>
+          Nome completo
+          <input id="registerName" type="text" autocomplete="name" placeholder="Ana Souza" required>
+        </label>
+        <label>
+          Nome de usuário
+          <input id="registerUsername" type="text" autocomplete="username" placeholder="ana.souza" required>
+        </label>
+        <label>
+          Senha
+          <input id="registerPassword" type="password" autocomplete="new-password" placeholder="Crie uma senha" required>
+        </label>
+        <button class="primary" type="submit">Criar usuário</button>
+      </form>
+
+      <p id="authFeedback" class="auth-feedback" aria-live="polite"></p>
+      <p class="auth-footer">Os dados são armazenados localmente neste navegador. Se limpar os dados do site, as contas serão removidas.</p>
+    </section>
+  </main>
+
+  <script src="auth.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

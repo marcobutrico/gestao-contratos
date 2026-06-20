@@ -3,188 +3,209 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Service Desk Acadêmico</title>
+  <title>Gestão de Contratos</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="app-header">
     <div>
-      <p class="eyebrow">Portal interno</p>
-      <h1>Service Desk</h1>
+      <p class="eyebrow">Controle operacional</p>
+      <h1>Gestão de Contratos</h1>
     </div>
     <nav class="tabs" aria-label="Navegação principal">
-      <button class="tab is-active" data-view="userView">Abrir chamado</button>
-      <button class="tab" data-view="analystView">Painel do analista</button>
-      <button class="tab" data-view="historyView">Histórico</button>
-      <button class="tab" data-view="dashboardView">Dashboard</button>
+      <button class="tab is-active" data-view="entryView">Entrada de dados</button>
+      <button class="tab" data-view="contractsView">Contratos</button>
+      <button class="tab" data-view="deadlinesView">Vencimentos</button>
+      <button class="tab" data-view="dashboardView">Resumo</button>
     </nav>
+    <div class="header-actions">
+      <div class="session-chip">
+        Usuário ativo
+        <strong id="currentUserName"></strong>
+      </div>
+      <button id="logoutButton" type="button">Sair</button>
+    </div>
   </header>
 
   <main>
-    <section id="userView" class="view is-active" aria-labelledby="openTicketTitle">
+    <section id="entryView" class="view is-active" aria-labelledby="entryTitle">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Usuário</p>
-          <h2 id="openTicketTitle">Abrir chamado</h2>
+          <p class="eyebrow">Cadastro</p>
+          <h2 id="entryTitle">Entrada de dados</h2>
         </div>
-        <p>Registre incidentes, solicitações e dúvidas para a equipe de suporte.</p>
+        <p>Cadastre contratos com ID, início da obra, área, escopo e prazo de pagamento. O vencimento é calculado automaticamente com a regra de fim da obra + prazo de pagamento + 10% em dias.</p>
       </div>
 
-      <form id="ticketForm" class="form-panel">
+      <form id="contractForm" class="form-panel">
         <div class="field-grid">
           <label>
-            Nome do solicitante
-            <input id="requester" type="text" minlength="5" placeholder="Ex.: Ana Souza" title="Digite pelo menos 5 caracteres" required>
+            ID do contrato
+            <input id="contractId" type="text" placeholder="Ex.: CT-2026-014" required>
           </label>
           <label>
-            E-mail
-            <input id="email" type="email" placeholder="ana@empresa.com" pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$" title="Digite um e-mail completo, com domínio e extensão, como nome@empresa.com" required>
-          </label>
-          <label>
-            Categoria
-            <select id="category" required>
+            Área do contrato
+            <select id="contractArea" required>
               <option value="">Selecione</option>
-              <option>Hardware</option>
-              <option>Software</option>
-              <option>Rede</option>
-              <option>Acesso</option>
-              <option>Outro</option>
+              <option>Obras civis</option>
+              <option>Elétrica</option>
+              <option>Hidráulica</option>
+              <option>Infraestrutura</option>
+              <option>Manutenção</option>
+              <option>TI</option>
+              <option>Outros</option>
             </select>
           </label>
           <label>
-            Prioridade inicial
-            <select id="priority" required>
-              <option>Baixa</option>
-              <option>Média</option>
-              <option>Alta</option>
-              <option>Crítica</option>
-            </select>
+            Início da obra
+            <input id="startDate" type="date" required>
+          </label>
+          <label>
+            Prazo de pagamento
+            <input id="paymentDays" type="number" min="0" step="1" placeholder="30" required>
           </label>
         </div>
 
-        <label>
-          Título do chamado
-          <input id="title" type="text" placeholder="Ex.: Não consigo acessar o sistema financeiro" required>
-        </label>
+        <div class="field-grid">
+          <label>
+            Tipo de término da obra
+            <select id="deadlineMode" required>
+              <option value="days">Prazo de vigência em dias</option>
+              <option value="date">Data de fim da obra</option>
+            </select>
+          </label>
+          <div id="deadlineDaysGroup">
+            <label>
+              Prazo de vigência da obra
+              <input id="deadlineDays" type="number" min="1" step="1" placeholder="45">
+            </label>
+          </div>
+          <div id="deadlineDateGroup" class="is-hidden">
+            <label>
+              Data de fim da obra
+              <input id="deadlineDate" type="date">
+            </label>
+          </div>
+          <div class="preview-card" aria-live="polite">
+            <p class="eyebrow">Prévia automática</p>
+            <div class="preview-grid">
+              <span>
+                <strong>Fim estimado</strong>
+                <em id="previewEndDate">Aguardando dados</em>
+              </span>
+              <span>
+                <strong>Buffer de 10%</strong>
+                <em id="previewBuffer">-</em>
+              </span>
+              <span>
+                <strong>Vencimento</strong>
+                <em id="previewDueDate">Aguardando dados</em>
+              </span>
+              <span>
+                <strong>Fórmula</strong>
+                <em id="previewFormula">Fim da obra + pagamento + 10%</em>
+              </span>
+            </div>
+          </div>
+        </div>
 
         <label>
-          Descrição
-          <textarea id="description" rows="6" placeholder="Descreva o problema, quando começou e o impacto para o trabalho." required></textarea>
+          Escopo
+          <textarea id="scope" rows="6" placeholder="Descreva o escopo, entregas, marcos e observações contratuais." required></textarea>
         </label>
 
         <div class="form-actions">
-          <button class="primary" type="submit">Enviar chamado</button>
-          <button type="reset">Limpar</button>
+          <button class="primary" type="submit">Salvar contrato</button>
+          <button type="reset">Limpar formulário</button>
         </div>
       </form>
     </section>
 
-    <section id="analystView" class="view" aria-labelledby="analystTitle">
+    <section id="contractsView" class="view" aria-labelledby="contractsTitle">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Suporte</p>
-          <h2 id="analystTitle">Painel do analista</h2>
+          <p class="eyebrow">Gestão</p>
+          <h2 id="contractsTitle">Contratos cadastrados</h2>
         </div>
-        <div class="analyst-filters">
+        <div class="contracts-filters">
           <label class="search-box">
-            Buscar chamado
-            <input id="searchInput" type="search" placeholder="Digite ID, título, solicitante ou e-mail">
+            Buscar contrato
+            <input id="contractSearchInput" type="search" placeholder="Digite ID, área, escopo ou status">
           </label>
-          <label class="category-filter">
-            Categoria
-            <select id="categoryFilter">
+          <label>
+            Área
+            <select id="areaFilter">
               <option value="">Todas</option>
-              <option>Hardware</option>
-              <option>Software</option>
-              <option>Rede</option>
-              <option>Acesso</option>
-              <option>Outro</option>
+              <option>Obras civis</option>
+              <option>Elétrica</option>
+              <option>Hidráulica</option>
+              <option>Infraestrutura</option>
+              <option>Manutenção</option>
+              <option>TI</option>
+              <option>Outros</option>
+            </select>
+          </label>
+          <label>
+            Situação
+            <select id="statusFilter">
+              <option value="">Todas</option>
+              <option>Ativo</option>
+              <option>Em andamento</option>
+              <option>Concluído</option>
             </select>
           </label>
           <button id="clearFilters" type="button">Limpar filtros</button>
         </div>
       </div>
 
-      <div class="support-layout">
-        <aside class="ticket-list" aria-label="Lista de chamados">
+      <div class="contracts-layout">
+        <aside class="contract-list" aria-label="Lista de contratos">
           <div class="list-header">
-            <strong>Fila de atendimento</strong>
-            <span id="ticketCounter">0 chamados</span>
+            <strong>Fila de contratos</strong>
+            <span id="contractCounter">0 contratos</span>
           </div>
-          <div id="ticketList"></div>
+          <div id="contractList"></div>
         </aside>
 
-        <section id="ticketDetails" class="details-panel" aria-live="polite">
+        <section id="contractDetails" class="details-panel" aria-live="polite">
           <div class="empty-state">
-            <h3>Selecione um chamado</h3>
-            <p>Ao escolher um item da fila, os campos de status, prioridade e correção aparecem aqui.</p>
+            <h3>Selecione um contrato</h3>
+            <p>Ao escolher um contrato, você vê os dados completos, o status atual e o histórico de alterações.</p>
           </div>
         </section>
       </div>
     </section>
 
-    <section id="historyView" class="view" aria-labelledby="historyTitle">
+    <section id="deadlinesView" class="view" aria-labelledby="deadlinesTitle">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Auditoria</p>
-          <h2 id="historyTitle">Histórico dos chamados</h2>
+          <p class="eyebrow">Prazo</p>
+          <h2 id="deadlinesTitle">Vencimentos calculados</h2>
         </div>
-        <button id="clearData">Limpar base local</button>
-      </div>
-
-      <div class="history-filters">
-        <label class="search-box">
-          Buscar chamado
-          <input id="historySearchInput" type="search" placeholder="Digite ID, título, solicitante ou e-mail">
-        </label>
-        <label>
-          Categoria
-          <select id="historyCategoryFilter">
-            <option value="">Todas</option>
-            <option>Hardware</option>
-            <option>Software</option>
-            <option>Rede</option>
-            <option>Acesso</option>
-            <option>Outro</option>
-          </select>
-        </label>
-        <label>
-          Status
-          <select id="historyStatusFilter">
-            <option value="">Todos</option>
-            <option>Aberto</option>
-            <option>Em atendimento</option>
-            <option>Aguardando usuário</option>
-            <option>Resolvido</option>
-          </select>
-        </label>
-        <label>
-          Prioridade
-          <select id="historyPriorityFilter">
-            <option value="">Todas</option>
-            <option>Baixa</option>
-            <option>Média</option>
-            <option>Alta</option>
-            <option>Crítica</option>
-          </select>
-        </label>
-        <button id="clearHistoryFilters" type="button">Limpar filtros</button>
+        <div class="deadline-actions">
+          <label class="search-box">
+            Filtrar tabela
+            <input id="deadlineSearchInput" type="search" placeholder="Digite ID, área ou escopo">
+          </label>
+          <button id="clearData" type="button">Limpar base local</button>
+        </div>
       </div>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th><button class="sort-header is-active" type="button" data-sort-field="id" aria-label="Ordenar por número do chamado">ID</button></th>
-              <th><button class="sort-header" type="button" data-sort-field="title" aria-label="Ordenar por título">Título</button></th>
-              <th><button class="sort-header" type="button" data-sort-field="requester" aria-label="Ordenar por solicitante">Solicitante</button></th>
-              <th>Status</th>
-              <th>Prioridade</th>
-              <th><button class="sort-header" type="button" data-sort-field="updatedAt" aria-label="Ordenar por data de atualização">Atualizado em</button></th>
+              <th>ID</th>
+              <th>Área</th>
+              <th>Fim da obra</th>
+              <th>Pagamento</th>
+              <th>Buffer 10%</th>
+              <th>Vencimento</th>
+              <th>Situação</th>
               <th>Ações</th>
             </tr>
           </thead>
-          <tbody id="historyTable"></tbody>
+          <tbody id="deadlineTable"></tbody>
         </table>
       </div>
     </section>
@@ -192,35 +213,35 @@
     <section id="dashboardView" class="view" aria-labelledby="dashboardTitle">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Desempenho</p>
-          <h2 id="dashboardTitle">Dashboard de performance</h2>
+          <p class="eyebrow">Indicadores</p>
+          <h2 id="dashboardTitle">Resumo operacional</h2>
         </div>
-        <p>Visão consolidada da operação com indicadores por categoria, volume de atendimento e taxa de resolução.</p>
+        <p>Visão consolidada com volume cadastrado, contratos em risco e distribuição por área.</p>
       </div>
 
       <div class="dashboard-kpis" id="dashboardKpis"></div>
 
       <div class="dashboard-layout">
-        <section class="dashboard-panel dashboard-chart-panel">
+        <section class="dashboard-panel">
           <div class="panel-title-row">
             <div>
               <p class="eyebrow">Leitura rápida</p>
-              <h3>Performance por categoria</h3>
+              <h3>Indicador por área</h3>
             </div>
-            <span class="panel-caption">Pontuação baseada em resolução, fila e tempo médio</span>
+            <span class="panel-caption">Pontuação baseada em contratos concluídos, atrasos e vencimentos próximos</span>
           </div>
-          <div id="dashboardCategoryChart" class="category-chart"></div>
+          <div id="dashboardAreaChart" class="category-chart"></div>
         </section>
 
-        <section class="dashboard-panel dashboard-team-panel">
+        <section class="dashboard-panel">
           <div class="panel-title-row">
             <div>
-              <p class="eyebrow">Equipe por categoria</p>
-              <h3>Boxes de atendimento</h3>
+              <p class="eyebrow">Conferência</p>
+              <h3>Resumo por área</h3>
             </div>
-            <span class="panel-caption">Cada categoria representa uma frente de atuação</span>
+            <span class="panel-caption">Lista com volume, atrasos e prazo médio até o vencimento</span>
           </div>
-          <div id="dashboardCategoryCards" class="category-cards"></div>
+          <div id="dashboardAreaCards" class="category-cards"></div>
         </section>
       </div>
     </section>
@@ -228,6 +249,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
